@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TNA Dashboard — Path to the Peak</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f8; color: #1a1a2e; min-height: 100vh; }
+  .topbar { background: #1a237e; color: white; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar span { font-size: 12px; opacity: 0.6; }
+  .upload-wrap { padding: 40px 28px; max-width: 900px; margin: 0 auto; }
+  .upload-zone { border: 2px dashed #9fa8da; border-radius: 14px; background: white; padding: 56px 32px; text-align: center; cursor: pointer; transition: all 0.2s; }
+  .upload-zone:hover, .upload-zone.drag { border-color: #3949ab; background: #e8eaf6; }
+  .upload-icon { font-size: 40px; margin-bottom: 12px; }
+  .upload-zone h2 { font-size: 18px; font-weight: 600; color: #3949ab; margin-bottom: 8px; }
+  .upload-zone p { font-size: 13px; color: #888; margin-bottom: 4px; }
+  #fileInput { display: none; }
+  .dash { display: none; padding: 20px 24px; max-width: 960px; margin: 0 auto; }
+  .reset-btn { font-size: 12px; color: #9fa8da; background: none; border: none; cursor: pointer; text-decoration: underline; }
+  .reset-btn:hover { color: white; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .stat { background: white; border-radius: 10px; padding: 18px 16px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+  .stat .val { font-size: 30px; font-weight: 700; color: #3949ab; line-height: 1; }
+  .stat .lbl { font-size: 11px; color: #999; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .card { background: white; border-radius: 10px; padding: 22px 22px 18px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+  .card-title { font-size: 13px; font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 18px; }
+  .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  .theme { border-radius: 8px; padding: 14px 12px; text-align: center; }
+  .theme-A { background: #e3f2fd; } .theme-B { background: #fce4ec; } .theme-C { background: #e8f5e9; } .theme-D { background: #fff8e1; }
+  .theme .t-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; opacity: 0.6; }
+  .theme .t-name { font-size: 12px; font-weight: 700; margin: 5px 0 3px; }
+  .theme .t-score { font-size: 30px; font-weight: 800; }
+  .theme .t-session { font-size: 10px; opacity: 0.55; margin-top: 4px; line-height: 1.3; }
+  .c-A { color: #1565c0; } .c-B { color: #b71c1c; } .c-C { color: #1b5e20; } .c-D { color: #e65100; }
+  .chart-wrap { position: relative; height: 220px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .blist { display: flex; flex-direction: column; gap: 8px; }
+  .brow { display: flex; align-items: center; gap: 8px; }
+  .b-tag { font-size: 10px; font-weight: 800; padding: 2px 5px; border-radius: 3px; min-width: 22px; text-align: center; flex-shrink: 0; }
+  .tag-A { background: #e3f2fd; color: #1565c0; } .tag-B { background: #fce4ec; color: #b71c1c; } .tag-C { background: #e8f5e9; color: #1b5e20; } .tag-D { background: #fff8e1; color: #e65100; }
+  .b-text { font-size: 12px; color: #333; flex: 1; min-width: 0; line-height: 1.3; }
+  .b-track { width: 100px; flex-shrink: 0; background: #eee; border-radius: 4px; height: 16px; overflow: hidden; }
+  .b-fill { height: 100%; border-radius: 4px; background: #3949ab; display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; }
+  .b-fill span { font-size: 10px; font-weight: 700; color: white; white-space: nowrap; }
+  .conf-chart { display: flex; align-items: flex-end; gap: 10px; height: 100px; }
+  .conf-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; }
+  .conf-track { flex: 1; width: 100%; background: #eee; border-radius: 4px 4px 0 0; display: flex; align-items: flex-end; overflow: hidden; }
+  .conf-bar { width: 100%; border-radius: 4px 4px 0 0; }
+  .conf-lbl { font-size: 11px; color: #888; }
+  .conf-cnt { font-size: 11px; font-weight: 700; color: #3949ab; }
+  .open-list { display: flex; flex-direction: column; gap: 6px; }
+  .open-item { background: #f8f9ff; border-left: 3px solid #9fa8da; border-radius: 0 6px 6px 0; padding: 8px 12px; font-size: 12px; color: #444; line-height: 1.5; }
+  .ai-card { background: white; border-radius: 10px; padding: 22px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.07); border-top: 3px solid #3949ab; }
+  .ai-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .ai-header h3 { font-size: 13px; font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: 0.6px; }
+  .ai-btn { background: #3949ab; color: white; border: none; border-radius: 7px; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .ai-btn:hover { background: #283593; }
+  .ai-btn:disabled { background: #aab; cursor: not-allowed; }
+  .ai-out { margin-top: 16px; white-space: pre-wrap; font-size: 13px; line-height: 1.8; color: #2c2c3e; background: #f8f9ff; border-radius: 8px; padding: 18px; border: 1px solid #e8eaf6; }
+  .ai-spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.4); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 6px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .no-data { font-size: 12px; color: #ccc; font-style: italic; }
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div><h1>Path to the Peak — TNA Analysis Dashboard</h1><span>Vietnam Cohort · July 2026 · People Team Only</span></div>
+  <div class="topbar-right">
+    <span id="responseCount" style="font-size:13px;opacity:0.8"></span>
+    <button class="reset-btn" id="resetBtn" style="display:none" onclick="resetDash()">↩ Upload new file</button>
+  </div>
+</div>
+<div class="upload-wrap" id="uploadSection">
+  <div class="upload-zone" id="uploadZone">
+    <div class="upload-icon">📊</div>
+    <h2>Upload Microsoft Forms Export</h2>
+    <p>Drag & drop your CSV file here, or click to browse</p>
+    <p style="margin-top:10px;font-size:12px;color:#aaa;">Forms → Responses tab → Open in Excel → File → Save As → CSV (UTF-8)</p>
+    <input type="file" id="fileInput" accept=".csv,.txt">
+  </div>
+</div>
+<div class="dash" id="dashboard">
+  <div class="stats">
+    <div class="stat"><div class="val" id="sTotal">—</div><div class="lbl">Responses</div></div>
+    <div class="stat"><div class="val" id="sConf">—</div><div class="lbl">Avg Confidence</div></div>
+    <div class="stat"><div class="val" id="sTopTheme">—</div><div class="lbl">Biggest Need</div></div>
+    <div class="stat"><div class="val" id="sDpct">—</div><div class="lbl">Outside-Plan Signals</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Theme Breakdown — Where Needs Land</div>
+    <div class="themes" id="themesRow"></div>
+    <div class="chart-wrap"><canvas id="themeChart"></canvas></div>
+  </div>
+  <div class="card"><div class="card-title">Section 2 — Current Challenges (select up to 3)</div><div class="blist" id="challengeList"></div></div>
+  <div class="card"><div class="card-title">Section 2 — Single Biggest Challenge</div><div class="blist" id="biggestList"></div></div>
+  <div class="two-col">
+    <div class="card"><div class="card-title">Section 3 — What's Getting in the Way</div><div class="blist" id="barrierList"></div></div>
+    <div class="card"><div class="card-title">Section 5 — Support That Would Help</div><div class="blist" id="supportList"></div></div>
+  </div>
+  <div class="two-col">
+    <div class="card"><div class="card-title">Section 4 — Development Direction</div><div class="blist" id="directionList"></div></div>
+    <div class="card">
+      <div class="card-title">Section 4 — Confidence as a Leader (1–5)</div>
+      <div class="conf-chart" id="confChart"></div>
+      <div style="margin-top:10px;font-size:12px;color:#666;">Average: <strong id="confAvgLbl">—</strong> / 5</div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">Section 5 — If You Got That Support, What Would Change?</div><div class="blist" id="impactList"></div></div>
+  <div class="card"><div class="card-title">Section 6 — Optional: One Thing You'd Change</div><div class="open-list" id="openList"></div></div>
+  <div class="ai-card">
+    <div class="ai-header"><span style="font-size:20px">🤖</span><h3>AI Synthesis & Recommendations</h3></div>
+    <p style="font-size:12px;color:#888;margin-bottom:14px;">Generate interim findings narrative, session weighting, and next steps based on the survey data.</p>
+    <button class="ai-btn" id="aiBtn" onclick="generateAI()">Generate AI Analysis</button>
+    <div class="ai-out" id="aiOut" style="display:none"></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<script>
+const CT={
+  'Finding regular, quality time with each team member':'A',
+  'Getting past status updates to real conversations':'A',
+  'Building trust so people tell me what is really going on':'A',
+  'Raising problems or underperformance without harming the relationship':'B',
+  'Giving direct feedback in the moment':'B',
+  'Getting my team to give me feedback':'B',
+  'Helping team members grow and take on bigger things':'C',
+  'Delegating instead of doing it myself':'C',
+  'Knowing how to coach or develop someone':'C',
+  'Keeping the team motivated and engaged':'D',
+  'Holding people accountable to standards':'D',
+  'Managing my own time and priorities as a leader':'D',
+  'Handling conflict or difficult team dynamics':'D',
+  'Communicating direction and expectations clearly':'D'
+};
+const DT={
+  'A leader people trust and talk to openly':'A',
+  'A leader who gives honest, helpful feedback':'B',
+  'A developer of people who grows future leaders':'C',
+  'A calm, confident decision maker':'D',
+  'A leader who drives strong team results':'D',
+  'A leader who sparks motivation and energy':'D'
+};
+const TM={
+  A:{name:'Connection & Trust',session:'Session 1: Effective 1:1s',bar:'#42a5f5'},
+  B:{name:'Honest Feedback',session:'Session 2: Delivering Feedback',bar:'#ef5350'},
+  C:{name:'Growing People',session:'Session 3: Skilling the Team',bar:'#66bb6a'},
+  D:{name:'Broader Leadership',session:'Outside current plan',bar:'#ffa726'}
+};
+let state=null,chartInst=null;
+function parseCSV(text){
+  text=text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  const lines=[];let cur='',inQ=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"')inQ=!inQ;else if(ch==='\n'&&!inQ){lines.push(cur);cur='';continue;}cur+=ch;}
+  if(cur.trim())lines.push(cur);
+  function pl(line){const f=[];let s='',q=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){s+='"';i++;}else q=!q;}else if(c===','&&!q){f.push(s.trim());s='';}else s+=c;}f.push(s.trim());return f;}
+  const hdr=pl(lines[0]);const rows=[];
+  for(let i=1;i<lines.length;i++){if(!lines[i].trim())continue;const v=pl(lines[i]);const r={};hdr.forEach((h,j)=>r[h]=(v[j]||'').trim());rows.push(r);}
+  return{headers:hdr,rows};
+}
+function sm(val){if(!val)return[];return val.split(/;|\n/).map(s=>s.trim()).filter(Boolean);}
+function fc(headers,kws){return headers.find(h=>kws.some(k=>h.toLowerCase().includes(k)))||null;}
+function cnt(rows,col,multi){const c={};rows.forEach(r=>{const v=r[col]||'';(multi?sm(v):[v.trim()]).forEach(i=>{if(i)c[i]=(c[i]||0)+1;});});return c;}
+const uz=document.getElementById('uploadZone'),fi=document.getElementById('fileInput');
+uz.addEventListener('click',()=>fi.click());
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag');});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)rf(f);});
+fi.addEventListener('change',e=>{if(e.target.files[0])rf(e.target.files[0]);});
+function rf(file){const r=new FileReader();r.onload=e=>proc(e.target.result);r.readAsText(file,'UTF-8');}
+function proc(text){
+  const{headers:hdr,rows}=parseCSV(text);
+  const cols={
+    challenges:fc(hdr,['hardest','leading your team','challenge','parts of leading']),
+    biggest:fc(hdr,['single biggest','biggest challenge','write its']),
+    barriers:fc(hdr,['getting in the way','makes these hard','barrier']),
+    direction:fc(hdr,['become known','most want','development direction']),
+    confidence:fc(hdr,['confident','confidence','people leader today']),
+    support:fc(hdr,['support','would help you most','help most']),
+    impact:fc(hdr,['would change','impact','got that support']),
+    open:fc(hdr,['optional','one thing','change one thing','one sentence'])
+  };
+  const n=rows.length;
+  const cc=cols.challenges?cnt(rows,cols.challenges,true):{};
+  const bc=cols.biggest?cnt(rows,cols.biggest,false):{};
+  const barc=cols.barriers?cnt(rows,cols.barriers,true):{};
+  const dc=cols.direction?cnt(rows,cols.direction,true):{};
+  const sc=cols.support?cnt(rows,cols.support,true):{};
+  const ic=cols.impact?cnt(rows,cols.impact,false):{};
+  const cb={1:0,2:0,3:0,4:0,5:0};let cs=0,cn=0;
+  if(cols.confidence)rows.forEach(r=>{const v=parseInt(r[cols.confidence]);if(v>=1&&v<=5){cb[v]++;cs+=v;cn++;}});
+  const ot=cols.open?rows.map(r=>r[cols.open]).filter(v=>v&&v.trim().length>2):[];
+  const tt={A:0,B:0,C:0,D:0};
+  Object.entries(cc).forEach(([k,v])=>{tt[CT[k]||'D']+=v;});
+  Object.entries(dc).forEach(([k,v])=>{tt[DT[k]||'D']+=v;});
+  state={n,cols,cc,bc,barc,dc,sc,ic,cb,cs,cn,confAvg:cn?(cs/cn).toFixed(1):null,ot,tt};
+  render();
+}
+function render(){
+  document.getElementById('uploadSection').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  document.getElementById('resetBtn').style.display='inline';
+  document.getElementById('responseCount').textContent=state.n+' responses loaded';
+  const{n,tt,cc,bc,barc,dc,sc,ic,cb,confAvg,ot}=state;
+  document.getElementById('sTotal').textContent=n;
+  document.getElementById('sConf').textContent=confAvg?confAvg+'/5':'—';
+  const top=Object.entries(tt).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('sTopTheme').textContent=top?'Theme '+top[0]:'—';
+  const ts=Object.values(tt).reduce((a,b)=>a+b,0);
+  document.getElementById('sDpct').textContent=ts?Math.round(tt.D/ts*100)+'%':'—';
+  const tr=document.getElementById('themesRow');tr.innerHTML='';
+  ['A','B','C','D'].forEach(t=>{const m=TM[t];tr.innerHTML+=`<div class="theme theme-${t}"><div class="t-lbl">Theme ${t}</div><div class="t-name c-${t}">${m.name}</div><div class="t-score c-${t}">${tt[t]||0}</div><div class="t-session">${m.session}</div></div>`;});
+  if(chartInst)chartInst.destroy();
+  chartInst=new Chart(document.getElementById('themeChart').getContext('2d'),{
+    type:'bar',
+    data:{labels:['A: Connection & Trust','B: Honest Feedback','C: Growing People','D: Broader Leadership'],datasets:[{data:['A','B','C','D'].map(t=>tt[t]||0),backgroundColor:['A','B','C','D'].map(t=>TM[t].bar),borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,font:{size:11}}},x:{ticks:{font:{size:11}}}}}
+  });
+  rb('challengeList',cc,n,CT);rb('biggestList',bc,n,null);rb('barrierList',barc,n,null);
+  rb('directionList',dc,n,DT);rb('supportList',sc,n,null);rb('impactList',ic,n,null);
+  const cce=document.getElementById('confChart');cce.innerHTML='';
+  const mx=Math.max(...Object.values(cb),1);
+  const cols2=['#ef9a9a','#ffcc80','#fff176','#a5d6a7','#42a5f5'];
+  [1,2,3,4,5].forEach(v=>{const c2=cb[v]||0;const p=Math.round(c2/mx*100);cce.innerHTML+=`<div class="conf-col"><div class="conf-cnt">${c2}</div><div class="conf-track"><div class="conf-bar" style="height:${p}%;background:${cols2[v-1]}"></div></div><div class="conf-lbl">${v}</div></div>`;});
+  document.getElementById('confAvgLbl').textContent=confAvg||'—';
+  const ol=document.getElementById('openList');
+  ol.innerHTML=ot.length?ot.map(t=>`<div class="open-item">${esc(t)}</div>`).join(''):'<p class="no-data">No optional responses, or column not detected.</p>';
+}
+function rb(id,counts,n,tm){
+  const el=document.getElementById(id);
+  const s=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  if(!s.length){el.innerHTML='<p class="no-data">Column not detected in CSV headers.</p>';return;}
+  const mx=s[0][1];
+  el.innerHTML=s.map(([l,c])=>{const t=tm?(tm[l]||'D'):null;const p=Math.round(c/mx*100);return`<div class="brow">${t?`<span class="b-tag tag-${t}">${t}</span>`:''}<span class="b-text">${esc(l)}</span><div class="b-track"><div class="b-fill" style="width:${p}%"><span>${c}/${n}</span></div></div></div>`;}).join('');
+}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function resetDash(){
+  state=null;
+  document.getElementById('uploadSection').style.display='block';
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('resetBtn').style.display='none';
+  document.getElementById('responseCount').textContent='';
+  document.getElementById('aiOut').style.display='none';
+  const b=document.getElementById('aiBtn');b.disabled=false;b.textContent='Generate AI Analysis';
+  fi.value='';
+}
+async function generateAI(){
+  if(!state)return;
+  const btn=document.getElementById('aiBtn'),out=document.getElementById('aiOut');
+  btn.disabled=true;btn.innerHTML='<span class="ai-spinner"></span>Analyzing...';
+  out.style.display='block';out.textContent='Thinking...';
+  const{n,tt,cc,bc,barc,dc,sc,confAvg,ot}=state;
+  const fmt=(obj,top=5,tm=null)=>Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,top).map(([k,v])=>`  - ${k}${tm?' [Theme '+(tm[k]||'?')+']':''}: ${v}/${n}`).join('\n');
+  const prompt=`You are helping the People team at TrueCommerce Vietnam write an interim TNA report for "Path to the Peak", a leadership program for ~20 Vietnam managers, July 2026.
+
+Program sessions:
+- Session 1: Effective 1:1s (Theme A: Connection & Trust)
+- Session 2: Delivering Feedback (Theme B: Honest Feedback)
+- Session 3: Skilling the Team (Theme C: Growing People)
+- Theme D = needs outside the current plan
+
+SURVEY DATA (${n} responses):
+Theme totals: A=${tt.A} B=${tt.B} C=${tt.C} D=${tt.D}
+
+Top challenges:
+${fmt(cc,6,CT)}
+
+Single biggest:
+${fmt(bc,5)}
+
+Barriers:
+${fmt(barc,5)}
+
+Direction:
+${fmt(dc,5,DT)}
+
+Confidence avg: ${confAvg||'not collected'}/5
+
+Support needs:
+${fmt(sc,5)}
+
+${ot.length?'Open responses:\n'+ot.slice(0,5).map(t=>'  "'+t+'"').join('\n'):''}
+
+Write an interim synthesis with 4 sections:
+
+1. KEY FINDINGS (3-4 paragraphs) — where needs cluster, what confidence signals, barriers, Vietnam cultural context (hierarchy, power distance)
+
+2. SESSION WEIGHTING — how to weight the 3 sessions based on data; flag surprising highs/lows
+
+3. THEME D GAPS — what outside-plan signals mean for future cohorts
+
+4. NEXT STEPS THIS WEEK — 3-5 concrete actions for People team including how to use this in Department Head sessions
+
+Write clearly and directly. Internal document.`;
+  try{const r=await window.cowork.askClaude(prompt);out.textContent=r;}
+  catch(e){out.textContent='Could not generate: '+(e.message||'unknown error');}
+  btn.disabled=false;btn.textContent='↺ Regenerate Analysis';
+}
+</script>
+</body>
+</html>
